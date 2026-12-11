@@ -1,13 +1,15 @@
 name: build-images
 
-# Weekly: for every enabled app in containers.yml, resolve the upstream ref it tracks, build
+# Daily: for every enabled app in containers.yml, resolve the upstream ref it tracks, build
 # that exact commit with the upstream repo's own Dockerfile, smoke test the result, and only
 # then move the rolling tags onto it. Anything that updates by comparing a registry tag
 # pulls those, so the app looks like any other official image.
 
 on:
   schedule:
-    - cron: "17 5 * * 1"          # Mondays ~05:17 UTC; weekly, off the top of the hour
+    - cron: "17 5 * * *"          # every day ~05:17 UTC, off the top of the hour. An
+                                   # unchanged upstream costs one resolve and one tag
+                                   # lookup, so daily costs no build minutes (see `fresh`)
   workflow_dispatch:
     inputs:
       app:

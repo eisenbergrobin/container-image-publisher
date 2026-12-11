@@ -1,7 +1,7 @@
 name: validate-config
 
-# Catch a bad containers.yml entry on push instead of four days later, when the
-# weekly build for that app silently never happens.
+# Catch a bad containers.yml entry on push instead of the next morning, when the
+# daily build for that app silently never happens.
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Preview what the next weekly run would build
+      - name: Preview what the next daily run would build
         env:
           IMAGE_OWNER: ${{ github.repository_owner }}
           GITHUB_TOKEN: ${{ github.token }}

@@ -3,7 +3,7 @@
 Turns upstream repos that ship a `Dockerfile` but publish **no container image** into
 ordinary registry images on ghcr.io.
 
-A weekly GitHub Actions job builds the upstream Dockerfile and publishes
+A daily GitHub Actions job builds the upstream Dockerfile and publishes
 `ghcr.io/<you>/<app>:latest`. Anything that updates by comparing a registry tag - a NAS
 container UI, Portainer, compose plus a watcher, plain `docker pull` - cannot tell the
 result apart from an official image.
@@ -14,7 +14,7 @@ commit and builds the Dockerfile that project already maintains.
 ## How a run works
 
 ```
-weekly (Mon 05:17 UTC) or manual
+daily (05:17 UTC) or manual
   plan    validate containers.yml, verify each upstream Dockerfile still exists, build a matrix
   build   resolve the upstream ref to one exact commit
           skip if that version tag is already in ghcr.io
@@ -31,7 +31,7 @@ Two ideas carry the design:
   test passes. Upstream breaking their own build shows up as a red workflow, not as a
   dead container.
 - **Idempotence by tag existence.** "Have we built this already?" is "does the version tag
-  exist?", so a weekly run against an unchanged upstream costs a few seconds and no
+  exist?", so a daily run against an unchanged upstream costs a few seconds and no
   build minutes.
 
 ## Start here: two things about basalt
@@ -66,7 +66,7 @@ it until the source build actually hurts.
    (`packages: write`) and land in your account's Container registry, linked to this repo.
    First push of `ghcr.io/YOU/basalt:v0.3.3` creates the package.
 
-3. Run **Build images → Run workflow** once to build now instead of waiting for Monday.
+3. Run **Build images → Run workflow** once to build now instead of waiting for 05:17 UTC.
 
 Private vs public, and what it costs:
 
@@ -78,9 +78,10 @@ Private vs public, and what it costs:
 GitHub's billing page currently notes that Container registry storage and bandwidth are
 free, and this image is large (a CUDA runtime base plus the engine: several GB). If that
 note ever changes, a private multi-GB image is the first thing that would start costing
-money. The basalt from-source build is a CUDA compile: expect roughly 30-90 minutes cold,
-so a private repo's 2 000 free minutes/month is still comfortable for weekly builds of a
-handful of apps, but not for dozens.
+money. The basalt from-source build is a CUDA compile: expect roughly 30-90 minutes cold.
+Daily checking is what keeps that affordable - a run where nothing is new spends zero build
+minutes - so a private repo's 2 000 free minutes/month still covers a handful of apps that
+release a few times a month, but not dozens building every day.
 
 ## Pulling the images
 
@@ -102,7 +103,7 @@ that), a series tag is the calmer choice.
 ## Adding an app
 
 Add an entry to `containers.yml`, open a PR, and **validate-config** previews the next
-weekly run's versions in its job summary. That check is the whole point of keeping the list
+daily run's versions in its job summary. That check is the whole point of keeping the list
 in one file: it catches an upstream that moved or renamed its Dockerfile before the silent
 gap opens.
 
@@ -159,8 +160,8 @@ theirs); everything else - versioning, skipping, smoke gating, promotion - stays
 
 ## Many images from one repo
 
-That is the intended shape: one repo, one schedule, N independent packages. Each entry becomes
-its own matrix leg and its own ghcr.io package (`ghcr.io/YOU/<name>`), with its own build
+That is the intended shape: one repo, one daily schedule, N independent packages. Each
+entry becomes its own matrix leg and its own ghcr.io package (`ghcr.io/YOU/<name>`), with its own build
 cache tag (`<package>:buildcache`), its own version scheme, and its own promotion gate. The
 cron is shared; nothing else is.
 
@@ -184,6 +185,7 @@ a monthly minute.
 | Symptom | Cause |
 |---|---|
 | No new image, workflow green | upstream has not published a release (`track: release` is deliberate); or the version tag already exists, which is normal |
+| No run happened at the scheduled time | GitHub can delay `schedule` triggers by minutes to hours, and disables them after 60 days without a push. Nothing is lost: a later run builds whatever tag is still missing, and **Run workflow** builds on demand |
 | Workflow red in the build job | upstream's Dockerfile broke. The app keeps running on the last good tag; check the log, then either fix the entry or file upstream |
 | Build job dies with "no space left on device" | CUDA base images are big. The run already prunes images and unused toolchains; if it still fails, raise `timeout-minutes` and check you are not building many GB-scale apps on one runner |
 | Nothing sees a new image | for private packages, the pulling side has no `read:packages` token, so the pull and the version check both fail |

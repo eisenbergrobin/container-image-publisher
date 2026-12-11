@@ -7,7 +7,7 @@ Modes
   --resolve APP     resolve APP to an exact ref/sha and emit key=value lines for GITHUB_OUTPUT
   --smoke APP       write APP's smoke-test script to --out FILE (no network)
 
-Exit non-zero on any problem: a malformed entry should break the weekly run loudly
+Exit non-zero on any problem: a malformed entry should break the daily run loudly
 rather than quietly drop an app from the matrix.
 """
 from __future__ import annotations
