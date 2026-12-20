@@ -38,3 +38,31 @@ apps:
           echo "smoke: unresolved shared libraries" >&2; exit 1
         fi
       - basalt --help >/dev/null
+
+  # Temporary test build of a fork branch; remove after testing.
+  - name: basalt-fork
+    upstream: eisenbergrobin/basalt
+    enabled: true
+    track: branch
+    branch: bug/fix-avx2-isa-fence
+    dockerfile: Dockerfile
+    context: .
+    platforms: [linux/amd64]
+    build_args:
+      CUDA_TAG: "13.4.3"
+    series_tags: false
+    publish_latest: true
+    labels:
+      org.opencontainers.image.source: https://github.com/eisenbergrobin/basalt
+      org.opencontainers.image.licenses: MIT
+    smoke_test:
+      - test -x /opt/basalt/bin/basalt
+      - test -x /opt/basalt/bin/basalt-vision
+      - test -d /opt/basalt/data/profiles
+      - test -f /opt/basalt/.venv/bin/python
+      - /opt/basalt/.venv/bin/python -c "print('venv ok')"
+      - |
+        if ldd /opt/basalt/bin/basalt | grep "not found"; then
+          echo "smoke: unresolved shared libraries" >&2; exit 1
+        fi
+      - basalt --help >/dev/null
